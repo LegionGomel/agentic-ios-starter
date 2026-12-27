@@ -1,0 +1,32 @@
+# macOS
+.DS_Store
+
+# Xcode / build output
+.build/
+DerivedData/
+build/
+xcuserdata/
+*.xcuserstate
+*.xcresult
+*.xctestproducts
+*.moved-aside
+
+# Xcode user-specific files inside the project
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+
+# Swift Package Manager
+.swiftpm/
+
+# Environment and secrets — never commit these
+.env
+.env.*
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+*.key
+
+# Agent / tooling scratch
+.hermes/
+claude.local.md

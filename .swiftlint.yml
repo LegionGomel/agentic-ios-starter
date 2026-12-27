@@ -1,0 +1,22 @@
+included:
+  - SpecBoard
+  - SpecBoardTests
+  - SpecBoardUITests
+
+excluded:
+  - .build
+
+disabled_rules:
+  - trailing_whitespace
+  - line_length
+  - force_unwrapping
+  - identifier_name
+  - nesting
+
+opt_in_rules:
+  - empty_count
+  - explicit_init
+  - first_where
+  - redundant_nil_coalescing
+
+reporter: xcode

@@ -1,0 +1,207 @@
+import XCTest
+@testable import SpecBoard
+
+@MainActor
+final class TaskStoreTests: XCTestCase {
+    private let fixedNow = Date(timeIntervalSince1970: 1_800_000_000)
+
+    private func makeStore(
+        tasks: [DeliveryTask]? = nil,
+        seedIfEmpty: Bool = false,
+        now: @escaping () -> Date = { Date(timeIntervalSince1970: 1_800_000_000) }
+    ) -> (store: TaskStore, persister: InMemoryTaskStore) {
+        let persister = InMemoryTaskStore(tasks: tasks)
+        let store = TaskStore(persister: persister, seedIfEmpty: seedIfEmpty, dateProvider: now)
+        return (store, persister)
+    }
+
+    private func advanceToDone(_ store: TaskStore, task: DeliveryTask) {
+        var current: DeliveryTask? = task
+        while let next = current, next.stage != .done {
+            current = store.advance(next)
+        }
+    }
+
+    // MARK: - Seeding
+
+    func testSeedsSampleTasksWhenThereIsNoSavedState() {
+        let store = TaskStore(
+            persister: InMemoryTaskStore(),
+            seedIfEmpty: true,
+            dateProvider: { self.fixedNow }
+        )
+
+        XCTAssertEqual(store.tasks.count, 5)
+        XCTAssertEqual(store.completedCount, 1)
+        XCTAssertEqual(store.tasks.map(\.stage), [.done, .review, .verify, .build, .spec])
+    }
+
+    func testDoesNotReseedWhenSavedStateIsEmpty() {
+        let store = TaskStore(persister: InMemoryTaskStore(tasks: []), seedIfEmpty: true)
+
+        XCTAssertTrue(store.tasks.isEmpty)
+        XCTAssertEqual(store.progress, 0)
+    }
+
+    func testLoadsSavedTasksInsteadOfSeeding() {
+        let saved = [
+            DeliveryTask(title: "Saved task", acceptanceCriterion: "It survives", stage: .verify)
+        ]
+        let store = TaskStore(persister: InMemoryTaskStore(tasks: saved), seedIfEmpty: true)
+
+        XCTAssertEqual(store.tasks, saved)
+    }
+
+    // MARK: - Adding
+
+    func testAddTaskTrimsWhitespaceAndStartsInSpec() {
+        let (store, persister) = makeStore(now: { self.fixedNow })
+
+        let task = store.addTask(title: "  Ship demo \n", acceptanceCriterion: " Tests pass ")
+
+        XCTAssertEqual(task?.title, "Ship demo")
+        XCTAssertEqual(task?.acceptanceCriterion, "Tests pass")
+        XCTAssertEqual(task?.stage, .spec)
+        XCTAssertEqual(task?.createdAt, fixedNow)
+        XCTAssertEqual(task?.updatedAt, fixedNow)
+        XCTAssertEqual(store.tasks.first?.id, task?.id)
+        XCTAssertEqual(persister.tasks?.count, 1)
+    }
+
+    func testAddTaskRejectsBlankInput() {
+        let (store, persister) = makeStore()
+
+        XCTAssertNil(store.addTask(title: "   \n", acceptanceCriterion: "Criterion"))
+        XCTAssertNil(store.addTask(title: "Title", acceptanceCriterion: "  "))
+        XCTAssertNil(store.addTask(title: "", acceptanceCriterion: ""))
+        XCTAssertTrue(store.tasks.isEmpty)
+        XCTAssertNil(persister.tasks)
+    }
+
+    // MARK: - Advancing
+
+    func testAdvanceMovesThroughEveryStageInOrder() {
+        let (store, _) = makeStore()
+        guard let task = store.addTask(title: "Pipeline", acceptanceCriterion: "Moves stage by stage") else {
+            return XCTFail("Expected a task to be added")
+        }
+
+        var current = task
+        for expectedStage in [TaskStage.build, .verify, .review, .done] {
+            guard let updated = store.advance(current) else {
+                return XCTFail("Expected advance to \(expectedStage)")
+            }
+            XCTAssertEqual(updated.stage, expectedStage)
+            current = updated
+        }
+
+        XCTAssertNil(store.advance(current), "Done is a terminal stage")
+        XCTAssertEqual(store.tasks.first?.stage, .done)
+    }
+
+    func testAdvanceUpdatesTimestampUsingDateProvider() {
+        var now = fixedNow
+        let (store, _) = makeStore(now: { now })
+        guard let task = store.addTask(title: "Timestamps", acceptanceCriterion: "Updated on advance") else {
+            return XCTFail("Expected a task to be added")
+        }
+
+        now = fixedNow.addingTimeInterval(600)
+        let updated = store.advance(task)
+
+        XCTAssertEqual(updated?.updatedAt, now)
+        XCTAssertEqual(updated?.createdAt, fixedNow)
+    }
+
+    func testAdvanceUnknownTaskReturnsNil() {
+        let (store, _) = makeStore()
+        let stranger = DeliveryTask(title: "Stranger", acceptanceCriterion: "Not in store")
+
+        XCTAssertNil(store.advance(stranger))
+    }
+
+    // MARK: - Deleting
+
+    func testDeleteRemovesTaskAndPersists() {
+        let (store, persister) = makeStore()
+        guard
+            let first = store.addTask(title: "First", acceptanceCriterion: "Criterion A"),
+            let second = store.addTask(title: "Second", acceptanceCriterion: "Criterion B")
+        else {
+            return XCTFail("Expected both tasks to be added")
+        }
+
+        store.delete(first)
+
+        XCTAssertEqual(store.tasks.map(\.id), [second.id])
+        XCTAssertEqual(persister.tasks?.map(\.id), [second.id])
+    }
+
+    // MARK: - Progress
+
+    func testProgressAndCounts() {
+        let (store, _) = makeStore()
+        let tasks = (0..<4).compactMap { index in
+            store.addTask(title: "Task \(index)", acceptanceCriterion: "Criterion \(index)")
+        }
+
+        advanceToDone(store, task: tasks[0])
+        advanceToDone(store, task: tasks[1])
+
+        XCTAssertEqual(store.completedCount, 2)
+        XCTAssertEqual(store.activeCount, 2)
+        XCTAssertEqual(store.progress, 0.5, accuracy: 0.0001)
+    }
+
+    func testSampleTasksHaveValidCriteria() {
+        let samples = TaskStore.sampleTasks(now: fixedNow)
+
+        XCTAssertFalse(samples.isEmpty)
+        XCTAssertTrue(samples.allSatisfy { !$0.title.isEmpty && !$0.acceptanceCriterion.isEmpty })
+        XCTAssertEqual(samples.map(\.stage), [.done, .review, .verify, .build, .spec])
+    }
+
+    // MARK: - Persistence
+
+    func testDeliveryTaskCodableRoundTrip() throws {
+        let task = DeliveryTask(
+            id: UUID(uuidString: "11111111-2222-3333-4444-555555555555")!,
+            title: "Codable",
+            acceptanceCriterion: "Round-trips",
+            stage: .review,
+            createdAt: fixedNow,
+            updatedAt: fixedNow.addingTimeInterval(60)
+        )
+
+        let data = try JSONEncoder().encode(task)
+        let decoded = try JSONDecoder().decode(DeliveryTask.self, from: data)
+
+        XCTAssertEqual(decoded, task)
+    }
+
+    func testUserDefaultsStoreRoundTripAndClear() {
+        let suiteName = "TaskStoreTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let store = UserDefaultsTaskStore(defaults: defaults, key: "tasks")
+        XCTAssertNil(store.load())
+
+        let tasks = [DeliveryTask(title: "Persisted", acceptanceCriterion: "Survives relaunch", stage: .verify)]
+        store.save(tasks)
+        XCTAssertEqual(store.load(), tasks)
+
+        store.clear()
+        XCTAssertNil(store.load())
+    }
+
+    func testSavedStateIsReloadedByANewStore() {
+        let persister = InMemoryTaskStore()
+        let first = TaskStore(persister: persister, seedIfEmpty: false, dateProvider: { self.fixedNow })
+        first.addTask(title: "Persist me", acceptanceCriterion: "Visible after relaunch")
+
+        let second = TaskStore(persister: persister, seedIfEmpty: true)
+
+        XCTAssertEqual(second.tasks.map(\.title), ["Persist me"])
+    }
+}
