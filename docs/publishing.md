@@ -42,20 +42,21 @@ git push -u origin main
    ```
 5. Pin the repository on your GitHub profile.
 
-## 4. Make the demo real (recommended before posting)
+## 4. Keep the demo real (recommended before posting)
 
-1. Run one small task with your coding agent (for example: add a stage filter).
-2. Record the real run in `metrics/session-log.md` (replace the `_example_` row).
-3. Score that run in `evals/rubric.md` (replace the example row).
-4. Commit the updated metrics and open a PR with the change; link it in the
-   post as proof of the loop.
+1. Review the two reference runs already recorded in `metrics/session-log.md`
+   and `evals/rubric.md` (2026-12-30: stage filter and edit task).
+2. Run one more small task with your coding agent and append a new row to
+   `metrics/session-log.md`; score it in `evals/rubric.md`.
+3. Commit the updated metrics and link the PR in the post as proof of the loop.
+4. Do not overwrite the reference rows — append new ones.
 
 ## 5. Safety check before publishing
 
 - [ ] `git log` / `git status` show no secrets, `.env`, `.p8`, `.p12`, or
       provisioning profiles.
 - [ ] No employer code, client names, internal tickets or private screenshots.
-- [ ] All metrics are your own and labelled honestly (approximate cost, etc.).
+- [ ] All metrics are honest and labelled (self-reported / approximate where applicable).
 - [ ] Bundle id and copyright are updated.
 - [ ] CI is green.
 

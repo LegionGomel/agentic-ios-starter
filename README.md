@@ -82,8 +82,9 @@ write a failing test first, implement the smallest change, then run
 ./scripts/test.sh and show me the output. Stay inside the existing files.
 ```
 
-Then fill `metrics/session-log.md` with what actually happened and score the run
-with `evals/rubric.md`.
+Then append a row to `metrics/session-log.md` with what actually happened and
+score the run with `evals/rubric.md`. The repo already contains two real
+self-reported reference runs from 2026-12-30 (spec 002 and spec 003).
 
 ## Repository map
 
@@ -92,10 +93,10 @@ SpecBoard/                  SwiftUI app
   App/                      app entry point
   Models/                   DeliveryTask, TaskStage
   Store/                    TaskStore + TaskPersisting (UserDefaults / in-memory)
-  Views/                    ContentView, StatsHeaderView, TaskRowView, AddTaskView, EmptyStateView
+  Views/                    ContentView, StatsHeaderView, StageFilterBar, TaskRowView, AddTaskView, EditTaskView, EmptyStateView
   Assets.xcassets/          app icon + accent colour
-SpecBoardTests/             unit tests (validation, stages, progress, persistence)
-SpecBoardUITests/           XCUITest smoke tests (add/advance, blank validation)
+SpecBoardTests/             unit tests (validation, stages, progress, persistence, filtering, editing)
+SpecBoardUITests/           XCUITest smoke tests (add/advance, validation, filters, edit)
 specs/001-specboard-mvp/    worked spec + plan (reference example)
 prompts/                    feature-spec, goal template, review checklist
 .claude/skills/ios-dev/     iOS agent skill
@@ -104,7 +105,7 @@ scripts/                    test.sh, verify.sh, simulator_udid.py
 .github/workflows/ci.yml    macOS GitHub Actions CI (tests)
 docs/                       agentic-sdlc guide, screenshot, publishing & post templates
 evals/rubric.md             agent-run scoring rubric
-metrics/session-log.md      metrics template (example row is not real data)
+metrics/session-log.md      real agent-run metrics (two reference runs, 2026-12-30)
 project.yml                 XcodeGen project definition
 AGENTS.md / CLAUDE.md       agent instructions for this repository
 ```
@@ -115,8 +116,10 @@ AGENTS.md / CLAUDE.md       agent instructions for this repository
   small so it can be reviewed in minutes.
 - The five tasks visible on first launch are **demo data** that mirror the
   pipeline stages.
-- The row in `metrics/session-log.md` marked `_example (not real)_` is a format
-  example. Replace it with your real runs before publishing numbers.
+- `metrics/session-log.md` contains two **real self-reported agent runs** from
+  2026-12-30 (stage filter and edit task); `evals/rubric.md` holds their
+  self-assessed scores. Append a new row for every new run; do not overwrite
+  the reference runs or invent numbers.
 - No backend, accounts, analytics or third-party dependencies.
 - The repository contains no proprietary code, client data or employer metrics.
 
@@ -128,8 +131,8 @@ AGENTS.md / CLAUDE.md       agent instructions for this repository
 3. Create a new GitHub repository and push this folder: see
    [`docs/publishing.md`](docs/publishing.md) for exact commands and topics.
 4. Wait for the **CI** workflow to pass; add the badge to this README.
-5. Run one or two real agent tasks, record honest numbers in
-   `metrics/session-log.md` and score them in `evals/rubric.md`.
+5. Append any new real agent runs to `metrics/session-log.md` and score them in
+   `evals/rubric.md` (keep the two reference runs from 2026-12-30).
 6. Use [`docs/linkedin-post-template.md`](docs/linkedin-post-template.md) to
    write your post — link the repository, not your internal work details.
 

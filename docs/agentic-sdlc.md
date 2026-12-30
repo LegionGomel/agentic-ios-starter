@@ -101,8 +101,8 @@ all follow the same spec → plan → test → code → verify → review loop.
 
 ## Measuring a run (honest metrics)
 
-The `metrics/session-log.md` file is a template with one clearly marked example
-row. Replace it with your own measurements after real runs:
+`metrics/session-log.md` contains two real self-reported agent runs from
+2026-12-30 (stage filter and edit task). Append a row for each new run with:
 
 | Metric | How to measure |
 |---|---|
@@ -121,8 +121,8 @@ quality, and diff clarity. Score your own runs (and the agent's).
 - This is a **reference starter**, not a production app. The sample UI is small
   on purpose so a reviewer can read the whole repository in a few minutes.
 - The sample tasks in the app mirror the pipeline stages; they are demo data.
-- The example row in `metrics/session-log.md` is **not a real measurement** —
-  replace it with your own numbers before publishing results.
+- The rows in `metrics/session-log.md` are **self-reported** measurements of the
+  two reference runs on 2026-12-30. Add your own runs; never invent numbers.
 - The repository contains no proprietary code, client data or work metrics.
 - Architecture and UX trade-offs are documented in `specs/001-specboard-mvp/`.
 

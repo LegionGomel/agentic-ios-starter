@@ -66,4 +66,4 @@ client names, proprietary screenshots or internal numbers.
 - ❌ "Certified in AI-native SDLC" — unless you actually earned a named credential.
 - ❌ "Reduced delivery time by 80%" — without a measured, explainable baseline.
 - ❌ Employer/client names or screenshots without written permission.
-- ❌ Any claim that the sample `_example_` metrics row in the repo are real.
+- ❌ Invented metrics, or numbers not backed by the real runs in `metrics/session-log.md`.
