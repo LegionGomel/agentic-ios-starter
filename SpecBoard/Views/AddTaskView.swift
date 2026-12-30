@@ -18,6 +18,23 @@ struct AddTaskView: View {
             && !acceptanceCriterion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    @ToolbarContentBuilder
+    private var formToolbar: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Cancel") { dismiss() }
+                .accessibilityIdentifier("cancelTaskButton")
+        }
+        ToolbarItem(placement: .confirmationAction) {
+            Button("Add") {
+                if store.addTask(title: title, acceptanceCriterion: acceptanceCriterion) != nil {
+                    dismiss()
+                }
+            }
+            .disabled(!canSave)
+            .accessibilityIdentifier("saveTaskButton")
+        }
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -47,19 +64,7 @@ struct AddTaskView: View {
             .navigationTitle("New task")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                        .accessibilityIdentifier("cancelTaskButton")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Add") {
-                        if store.addTask(title: title, acceptanceCriterion: acceptanceCriterion) != nil {
-                            dismiss()
-                        }
-                    }
-                    .disabled(!canSave)
-                    .accessibilityIdentifier("saveTaskButton")
-                }
+                formToolbar
             }
             .onAppear {
                 focusedField = .title

@@ -23,6 +23,20 @@ struct ContentView: View {
         store.tasks(in: selectedStage)
     }
 
+    @ToolbarContentBuilder
+    private var addTaskToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button {
+                activeSheet = .add
+            } label: {
+                Image(systemName: "plus")
+                    .font(.body.weight(.semibold))
+            }
+            .accessibilityLabel("Add task")
+            .accessibilityIdentifier("addTaskButton")
+        }
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -100,16 +114,7 @@ struct ContentView: View {
             .background(Color(.systemGroupedBackground))
             .navigationTitle("SpecBoard")
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        activeSheet = .add
-                    } label: {
-                        Image(systemName: "plus")
-                            .font(.body.weight(.semibold))
-                    }
-                    .accessibilityLabel("Add task")
-                    .accessibilityIdentifier("addTaskButton")
-                }
+                addTaskToolbarItem
             }
             .sheet(item: $activeSheet) { sheet in
                 switch sheet {

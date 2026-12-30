@@ -26,6 +26,23 @@ struct EditTaskView: View {
             && !acceptanceCriterion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    @ToolbarContentBuilder
+    private var formToolbar: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Cancel") { dismiss() }
+                .accessibilityIdentifier("cancelEditButton")
+        }
+        ToolbarItem(placement: .confirmationAction) {
+            Button("Save") {
+                if store.updateTask(id: task.id, title: title, acceptanceCriterion: acceptanceCriterion) != nil {
+                    dismiss()
+                }
+            }
+            .disabled(!canSave)
+            .accessibilityIdentifier("saveEditButton")
+        }
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -55,19 +72,7 @@ struct EditTaskView: View {
             .navigationTitle("Edit task")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                        .accessibilityIdentifier("cancelEditButton")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        if store.updateTask(id: task.id, title: title, acceptanceCriterion: acceptanceCriterion) != nil {
-                            dismiss()
-                        }
-                    }
-                    .disabled(!canSave)
-                    .accessibilityIdentifier("saveEditButton")
-                }
+                formToolbar
             }
         }
     }
