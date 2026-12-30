@@ -18,23 +18,6 @@ struct AddTaskView: View {
             && !acceptanceCriterion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    @ToolbarContentBuilder
-    private var formToolbar: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button("Cancel") { dismiss() }
-                .accessibilityIdentifier("cancelTaskButton")
-        }
-        ToolbarItem(placement: .confirmationAction) {
-            Button("Add") {
-                if store.addTask(title: title, acceptanceCriterion: acceptanceCriterion) != nil {
-                    dismiss()
-                }
-            }
-            .disabled(!canSave)
-            .accessibilityIdentifier("saveTaskButton")
-        }
-    }
-
     var body: some View {
         NavigationStack {
             Form {
@@ -64,11 +47,37 @@ struct AddTaskView: View {
             .navigationTitle("New task")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                formToolbar
+                AddTaskFormToolbar(
+                    canSave: canSave,
+                    onCancel: { dismiss() },
+                    onAdd: {
+                        if store.addTask(title: title, acceptanceCriterion: acceptanceCriterion) != nil {
+                            dismiss()
+                        }
+                    }
+                )
             }
             .onAppear {
                 focusedField = .title
             }
+        }
+    }
+}
+
+private struct AddTaskFormToolbar: ToolbarContent {
+    let canSave: Bool
+    let onCancel: () -> Void
+    let onAdd: () -> Void
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Cancel", action: onCancel)
+                .accessibilityIdentifier("cancelTaskButton")
+        }
+        ToolbarItem(placement: .confirmationAction) {
+            Button("Add", action: onAdd)
+                .disabled(!canSave)
+                .accessibilityIdentifier("saveTaskButton")
         }
     }
 }

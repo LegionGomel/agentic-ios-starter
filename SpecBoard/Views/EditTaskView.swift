@@ -26,23 +26,6 @@ struct EditTaskView: View {
             && !acceptanceCriterion.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    @ToolbarContentBuilder
-    private var formToolbar: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button("Cancel") { dismiss() }
-                .accessibilityIdentifier("cancelEditButton")
-        }
-        ToolbarItem(placement: .confirmationAction) {
-            Button("Save") {
-                if store.updateTask(id: task.id, title: title, acceptanceCriterion: acceptanceCriterion) != nil {
-                    dismiss()
-                }
-            }
-            .disabled(!canSave)
-            .accessibilityIdentifier("saveEditButton")
-        }
-    }
-
     var body: some View {
         NavigationStack {
             Form {
@@ -72,8 +55,34 @@ struct EditTaskView: View {
             .navigationTitle("Edit task")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                formToolbar
+                EditTaskFormToolbar(
+                    canSave: canSave,
+                    onCancel: { dismiss() },
+                    onSave: {
+                        if store.updateTask(id: task.id, title: title, acceptanceCriterion: acceptanceCriterion) != nil {
+                            dismiss()
+                        }
+                    }
+                )
             }
+        }
+    }
+}
+
+private struct EditTaskFormToolbar: ToolbarContent {
+    let canSave: Bool
+    let onCancel: () -> Void
+    let onSave: () -> Void
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Cancel", action: onCancel)
+                .accessibilityIdentifier("cancelEditButton")
+        }
+        ToolbarItem(placement: .confirmationAction) {
+            Button("Save", action: onSave)
+                .disabled(!canSave)
+                .accessibilityIdentifier("saveEditButton")
         }
     }
 }
