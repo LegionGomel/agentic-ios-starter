@@ -42,6 +42,17 @@ final class TaskStore: ObservableObject {
         return Double(completedCount) / Double(tasks.count)
     }
 
+    /// Tasks in the given stage, or all tasks when `stage` is `nil` (All).
+    func tasks(in stage: TaskStage?) -> [DeliveryTask] {
+        guard let stage else { return tasks }
+        return tasks.filter { $0.stage == stage }
+    }
+
+    /// Number of tasks in the given stage, or the total when `stage` is `nil` (All).
+    func count(for stage: TaskStage?) -> Int {
+        tasks(in: stage).count
+    }
+
     /// Adds a task in the Spec stage. Returns `nil` when either field is blank.
     @discardableResult
     func addTask(title: String, acceptanceCriterion: String) -> DeliveryTask? {

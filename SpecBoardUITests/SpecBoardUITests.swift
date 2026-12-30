@@ -62,4 +62,56 @@ final class SpecBoardUITests: XCTestCase {
         titleField.typeText("Only a title")
         XCTAssertFalse(saveButton.isEnabled, "Save must stay disabled without an acceptance criterion")
     }
+
+    @MainActor
+    func testFilterByStageAndFilteredEmptyState() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uitest-reset"]
+        app.launch()
+
+        let doneFilter = app.buttons["filter-Done"]
+        XCTAssertTrue(doneFilter.waitForExistence(timeout: 15), "Filter bar should be visible")
+        doneFilter.tap()
+
+        XCTAssertTrue(
+            app.staticTexts["Add a task with title and acceptance criterion"].waitForExistence(timeout: 5),
+            "Done task should be visible under the Done filter"
+        )
+        XCTAssertFalse(
+            app.staticTexts["Persist tasks across app launches"].exists,
+            "Review task should be hidden under the Done filter"
+        )
+
+        let specFilter = app.buttons["filter-Spec"]
+        specFilter.tap()
+
+        XCTAssertTrue(
+            app.staticTexts["Add an empty state with a clear call to action"].waitForExistence(timeout: 5),
+            "The Spec task should be visible under the Spec filter"
+        )
+        XCTAssertFalse(
+            app.staticTexts["Add a task with title and acceptance criterion"].exists,
+            "Done task should be hidden under the Spec filter"
+        )
+
+        let advanceButton = app.buttons["advance-Add an empty state with a clear call to action"]
+        XCTAssertTrue(advanceButton.waitForExistence(timeout: 5))
+        advanceButton.tap()
+
+        let filteredEmpty = app.staticTexts["filteredEmptyState"]
+        XCTAssertTrue(
+            filteredEmpty.waitForExistence(timeout: 5),
+            "Advancing the last Spec task should show the filtered empty state"
+        )
+        XCTAssertEqual(filteredEmpty.label, "No tasks in Spec")
+
+        let showAllButton = app.buttons["showAllTasksButton"]
+        XCTAssertTrue(showAllButton.waitForExistence(timeout: 5))
+        showAllButton.tap()
+
+        XCTAssertTrue(
+            app.staticTexts["Add a task with title and acceptance criterion"].waitForExistence(timeout: 5),
+            "Show all tasks should return to the unfiltered list"
+        )
+    }
 }

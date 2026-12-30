@@ -3,6 +3,11 @@ import SwiftUI
 struct ContentView: View {
     @ObservedObject var store: TaskStore
     @State private var isShowingAddTask = false
+    @State private var selectedStage: TaskStage?
+
+    private var visibleTasks: [DeliveryTask] {
+        store.tasks(in: selectedStage)
+    }
 
     var body: some View {
         NavigationStack {
@@ -12,14 +17,28 @@ struct ContentView: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
 
-                if store.tasks.isEmpty {
+                StageFilterBar(store: store, selectedStage: $selectedStage)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+
+                if store.tasks.isEmpty && selectedStage == nil {
                     EmptyStateView { isShowingAddTask = true }
                         .listRowInsets(EdgeInsets(top: 24, leading: 16, bottom: 24, trailing: 16))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
+                } else if visibleTasks.isEmpty {
+                    FilteredEmptyStateView(stage: selectedStage) {
+                        withAnimation(.snappy) {
+                            selectedStage = nil
+                        }
+                    }
+                    .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                 } else {
                     Section {
-                        ForEach(store.tasks) { task in
+                        ForEach(visibleTasks) { task in
                             TaskRowView(task: task) {
                                 withAnimation(.snappy) {
                                     store.advance(task)
@@ -46,7 +65,7 @@ struct ContentView: View {
                                 .foregroundStyle(.secondary)
                                 .tracking(0.8)
                             Spacer()
-                            Text(store.tasks.count == 1 ? "1 task" : "\(store.tasks.count) tasks")
+                            Text(visibleTasks.count == 1 ? "1 task" : "\(visibleTasks.count) tasks")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(.secondary)
                         }

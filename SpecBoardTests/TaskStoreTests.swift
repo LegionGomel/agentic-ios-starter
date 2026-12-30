@@ -204,4 +204,67 @@ final class TaskStoreTests: XCTestCase {
 
         XCTAssertEqual(second.tasks.map(\.title), ["Persist me"])
     }
+
+    // MARK: - Filtering
+
+    func testCountsAndFilteringForSampleTasks() {
+        let store = TaskStore(
+            persister: InMemoryTaskStore(),
+            seedIfEmpty: true,
+            dateProvider: { self.fixedNow }
+        )
+
+        XCTAssertEqual(store.count(for: nil), 5)
+        XCTAssertEqual(store.tasks(in: nil), store.tasks)
+
+        for stage in TaskStage.allCases {
+            XCTAssertEqual(store.count(for: stage), 1, "Expected one sample task in \(stage)")
+            XCTAssertTrue(store.tasks(in: stage).allSatisfy { $0.stage == stage })
+        }
+    }
+
+    func testTasksInStageIsEmptyWhenNoTasksMatch() {
+        let (store, _) = makeStore()
+
+        XCTAssertTrue(store.tasks(in: .done).isEmpty)
+        XCTAssertEqual(store.count(for: nil), 0)
+        XCTAssertEqual(store.count(for: .spec), 0)
+    }
+
+    func testFilteringAndCountsUpdateAfterAddAdvanceAndDelete() {
+        let (store, _) = makeStore()
+        guard
+            let first = store.addTask(title: "Spec task", acceptanceCriterion: "Stays in spec"),
+            let second = store.addTask(title: "Build task", acceptanceCriterion: "Moves to build"),
+            let third = store.addTask(title: "Deleted task", acceptanceCriterion: "Will be deleted")
+        else {
+            return XCTFail("Expected all tasks to be added")
+        }
+
+        store.advance(second)
+        store.delete(third)
+
+        XCTAssertEqual(store.count(for: nil), 2)
+        XCTAssertEqual(store.count(for: .spec), 1)
+        XCTAssertEqual(store.count(for: .build), 1)
+        XCTAssertEqual(store.count(for: .verify), 0)
+        XCTAssertEqual(store.tasks(in: .spec).map(\.id), [first.id])
+        XCTAssertEqual(store.tasks(in: .build).map(\.id), [second.id])
+        XCTAssertTrue(store.tasks(in: .review).isEmpty)
+    }
+
+    func testAdvancingLastTaskOutOfStageEmptiesThatStage() {
+        let (store, _) = makeStore()
+        guard let task = store.addTask(title: "Only spec task", acceptanceCriterion: "Moves to build") else {
+            return XCTFail("Expected a task to be added")
+        }
+
+        XCTAssertEqual(store.count(for: .spec), 1)
+        store.advance(task)
+
+        XCTAssertEqual(store.count(for: .spec), 0)
+        XCTAssertTrue(store.tasks(in: .spec).isEmpty)
+        XCTAssertEqual(store.count(for: .build), 1)
+        XCTAssertEqual(store.count(for: nil), 1)
+    }
 }

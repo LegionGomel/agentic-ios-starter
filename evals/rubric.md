@@ -13,11 +13,11 @@ certification.
 | **Verification quality** | Claimed success without output | Ran tests, unclear output | Fresh `./scripts/verify.sh` output and extra manual checks |
 | **Diff clarity** | Large, hard to review | Readable with some noise | Small, focused, well-named, easy to review |
 
-## Example scoring table
+## Scoring table
+
+Scores are the running agent's honest self-assessment; a human reviewer can
+adjust them after reading the diff.
 
 | Run | Date | Task | Spec | Tests | Scope | Guardrails | Verification | Clarity | Total | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | _example_ | Add task validation | 2 | 2 | 2 | 2 | 1 | 2 | 11/12 | Manual check found a missing trim case during review |
-
-> The row above is a formatting example, not a real measurement. Replace it with
-> your own runs.
+| 1 | 2026-12-30 | Stage filter (spec 002) | 2 | 1 | 2 | 2 | 2 | 2 | 11/12 | All criteria covered by 5 new tests; tests were written after the implementation, so test-first evidence is 1, not 2. |
