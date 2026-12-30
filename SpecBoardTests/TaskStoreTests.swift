@@ -1,8 +1,8 @@
 import XCTest
 @testable import SpecBoard
 
-@MainActor
-final class TaskStoreTests: XCTestCase {
+// swiftlint:disable:next type_body_length
+@MainActor final class TaskStoreTests: XCTestCase {
     private let fixedNow = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func makeStore(
@@ -266,5 +266,75 @@ final class TaskStoreTests: XCTestCase {
         XCTAssertTrue(store.tasks(in: .spec).isEmpty)
         XCTAssertEqual(store.count(for: .build), 1)
         XCTAssertEqual(store.count(for: nil), 1)
+    }
+
+    // MARK: - Editing
+
+    func testUpdateTaskTrimsWhitespaceAndKeepsImmutableFields() {
+        var now = fixedNow
+        let (store, persister) = makeStore(now: { now })
+        guard let task = store.addTask(title: "Original title", acceptanceCriterion: "Original criterion") else {
+            return XCTFail("Expected a task to be added")
+        }
+        guard let advanced = store.advance(task) else {
+            return XCTFail("Expected the task to advance to Build")
+        }
+
+        now = fixedNow.addingTimeInterval(300)
+        let updated = store.updateTask(
+            id: advanced.id,
+            title: "  Revised title \n",
+            acceptanceCriterion: " Revised criterion "
+        )
+
+        XCTAssertEqual(updated?.id, task.id)
+        XCTAssertEqual(updated?.title, "Revised title")
+        XCTAssertEqual(updated?.acceptanceCriterion, "Revised criterion")
+        XCTAssertEqual(updated?.stage, .build, "Stage must not change when editing")
+        XCTAssertEqual(updated?.createdAt, fixedNow, "Creation date must not change when editing")
+        XCTAssertEqual(updated?.updatedAt, fixedNow.addingTimeInterval(300))
+        XCTAssertEqual(store.tasks.first, updated)
+        XCTAssertEqual(persister.tasks?.first, updated)
+    }
+
+    func testUpdateTaskRejectsBlankFieldsAndUnknownID() {
+        let (store, persister) = makeStore()
+        guard
+            let first = store.addTask(title: "First", acceptanceCriterion: "First criterion"),
+            let second = store.addTask(title: "Second", acceptanceCriterion: "Second criterion")
+        else {
+            return XCTFail("Expected both tasks to be added")
+        }
+        let originalTasks = store.tasks
+
+        XCTAssertNil(store.updateTask(id: first.id, title: "   ", acceptanceCriterion: "Valid criterion"))
+        XCTAssertNil(store.updateTask(id: first.id, title: "Valid title", acceptanceCriterion: " \n "))
+        XCTAssertNil(store.updateTask(id: first.id, title: "", acceptanceCriterion: ""))
+        XCTAssertNil(store.updateTask(id: UUID(), title: "Valid title", acceptanceCriterion: "Valid criterion"))
+
+        XCTAssertEqual(store.tasks, originalTasks, "Rejected edits must not change existing tasks")
+        XCTAssertEqual(persister.tasks, originalTasks)
+        XCTAssertEqual(store.tasks.first { $0.id == second.id }?.title, "Second")
+    }
+
+    func testUpdateTaskIsPersistedAndSurvivesReload() {
+        let persister = InMemoryTaskStore()
+        let first = TaskStore(persister: persister, seedIfEmpty: false, dateProvider: { self.fixedNow })
+        guard let task = first.addTask(title: "Draft title", acceptanceCriterion: "Draft criterion") else {
+            return XCTFail("Expected a task to be added")
+        }
+
+        let updated = first.updateTask(
+            id: task.id,
+            title: "Final title",
+            acceptanceCriterion: "Final criterion"
+        )
+
+        XCTAssertEqual(updated?.title, "Final title")
+        let reloaded = TaskStore(persister: persister, seedIfEmpty: true)
+        XCTAssertEqual(reloaded.tasks.count, 1)
+        XCTAssertEqual(reloaded.tasks.first?.title, "Final title")
+        XCTAssertEqual(reloaded.tasks.first?.acceptanceCriterion, "Final criterion")
+        XCTAssertEqual(reloaded.tasks.first?.stage, .spec)
     }
 }

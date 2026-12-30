@@ -3,6 +3,7 @@ import SwiftUI
 struct TaskRowView: View {
     let task: DeliveryTask
     var onAdvance: () -> Void
+    var onEdit: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -39,19 +40,33 @@ struct TaskRowView: View {
                     .accessibilityLabel(task.stage.rawValue)
             }
 
-            if let nextTitle = task.stage.nextActionTitle {
-                Button(action: onAdvance) {
-                    Label(nextTitle, systemImage: "arrow.right.circle.fill")
+            HStack(spacing: 8) {
+                if let nextTitle = task.stage.nextActionTitle {
+                    Button(action: onAdvance) {
+                        Label(nextTitle, systemImage: "arrow.right.circle.fill")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(task.stage.tint)
+                    .accessibilityIdentifier("advance-\(task.title)")
+                } else {
+                    Label("Completed", systemImage: "checkmark.seal.fill")
                         .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.green)
+                        .accessibilityIdentifier("completed-\(task.title)")
+                }
+
+                Spacer(minLength: 0)
+
+                Button(action: onEdit) {
+                    Image(systemName: "pencil")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(width: 20, height: 20)
                 }
                 .buttonStyle(.bordered)
-                .tint(task.stage.tint)
-                .accessibilityIdentifier("advance-\(task.title)")
-            } else {
-                Label("Completed", systemImage: "checkmark.seal.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.green)
-                    .accessibilityIdentifier("completed-\(task.title)")
+                .tint(.secondary)
+                .accessibilityLabel("Edit \(task.title)")
+                .accessibilityIdentifier("edit-\(task.title)")
             }
         }
         .padding(16)
@@ -70,8 +85,8 @@ struct TaskRowView: View {
 
 #Preview {
     VStack {
-        TaskRowView(task: TaskStore.sampleTasks(now: Date())[4]) {}
-        TaskRowView(task: TaskStore.sampleTasks(now: Date())[0]) {}
+        TaskRowView(task: TaskStore.sampleTasks(now: Date())[4], onAdvance: {}, onEdit: {})
+        TaskRowView(task: TaskStore.sampleTasks(now: Date())[0], onAdvance: {}, onEdit: {})
     }
     .padding()
     .background(Color(.systemGroupedBackground))

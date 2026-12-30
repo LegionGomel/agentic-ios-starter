@@ -1,8 +1,22 @@
 import SwiftUI
 
 struct ContentView: View {
+    private enum ActiveSheet: Identifiable {
+        case add
+        case edit(DeliveryTask)
+
+        var id: String {
+            switch self {
+            case .add:
+                return "add"
+            case .edit(let task):
+                return "edit-\(task.id.uuidString)"
+            }
+        }
+    }
+
     @ObservedObject var store: TaskStore
-    @State private var isShowingAddTask = false
+    @State private var activeSheet: ActiveSheet?
     @State private var selectedStage: TaskStage?
 
     private var visibleTasks: [DeliveryTask] {
@@ -23,7 +37,7 @@ struct ContentView: View {
                     .listRowBackground(Color.clear)
 
                 if store.tasks.isEmpty && selectedStage == nil {
-                    EmptyStateView { isShowingAddTask = true }
+                    EmptyStateView { activeSheet = .add }
                         .listRowInsets(EdgeInsets(top: 24, leading: 16, bottom: 24, trailing: 16))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
@@ -39,11 +53,17 @@ struct ContentView: View {
                 } else {
                     Section {
                         ForEach(visibleTasks) { task in
-                            TaskRowView(task: task) {
-                                withAnimation(.snappy) {
-                                    store.advance(task)
+                            TaskRowView(
+                                task: task,
+                                onAdvance: {
+                                    withAnimation(.snappy) {
+                                        store.advance(task)
+                                    }
+                                },
+                                onEdit: {
+                                    activeSheet = .edit(task)
                                 }
-                            }
+                            )
                             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                             .listRowSeparator(.hidden)
                             .listRowBackground(Color.clear)
@@ -82,7 +102,7 @@ struct ContentView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        isShowingAddTask = true
+                        activeSheet = .add
                     } label: {
                         Image(systemName: "plus")
                             .font(.body.weight(.semibold))
@@ -91,8 +111,13 @@ struct ContentView: View {
                     .accessibilityIdentifier("addTaskButton")
                 }
             }
-            .sheet(isPresented: $isShowingAddTask) {
-                AddTaskView(store: store)
+            .sheet(item: $activeSheet) { sheet in
+                switch sheet {
+                case .add:
+                    AddTaskView(store: store)
+                case .edit(let task):
+                    EditTaskView(store: store, task: task)
+                }
             }
         }
     }

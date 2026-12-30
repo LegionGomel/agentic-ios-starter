@@ -1,7 +1,7 @@
-# Spec 003 — Edit a task (proposed backlog task)
+# Spec 003 — Edit a task (implemented)
 
-> Status: **proposed — not implemented**. A slightly larger second task:
-> form UX, validation reuse, store mutation and persistence in one small PR.
+> Status: **implemented** (2026-12-30, OpenCode agent; red test-first run,
+> then green on the third iteration after fixing the UI test's text replacement).
 
 ## 1. Problem
 
@@ -18,27 +18,27 @@ fix mistakes without losing its place in the pipeline.
 
 ### Entry point and form
 
-- [ ] Each task row has an edit control (pencil icon) with accessibility
+- [x] Each task row has an edit control (pencil icon) with accessibility
       identifier `edit-<title>` and label `Edit <title>`.
-- [ ] Tapping edit opens a sheet titled `Edit task` pre-filled with the task's
+- [x] Tapping edit opens a sheet titled `Edit task` pre-filled with the task's
       current title and acceptance criterion.
-- [ ] The sheet has `Cancel` (`cancelEditButton`) and `Save`
+- [x] The sheet has `Cancel` (`cancelEditButton`) and `Save`
       (`saveEditButton`) actions, with fields identified as `editTitleField` and
       `editAcceptanceField`.
 
 ### Validation and saving
 
-- [ ] `Save` is disabled while either field is blank or contains only
+- [x] `Save` is disabled while either field is blank or contains only
       whitespace.
-- [ ] Saving trims leading/trailing whitespace from both fields.
-- [ ] Saving updates only `title`, `acceptanceCriterion` and `updatedAt`
+- [x] Saving trims leading/trailing whitespace from both fields.
+- [x] Saving updates only `title`, `acceptanceCriterion` and `updatedAt`
       (using the store's `dateProvider`); `id`, `stage` and `createdAt` stay
       unchanged.
-- [ ] The updated task is persisted and survives relaunch.
-- [ ] Cancelling makes no changes.
-- [ ] The list immediately shows the updated title and criterion; the stage
+- [x] The updated task is persisted and survives relaunch.
+- [x] Cancelling makes no changes.
+- [x] The list immediately shows the updated title and criterion; the stage
       badge and advance action remain correct for the task's current stage.
-- [ ] Trying to save blank input or editing an unknown task returns no change
+- [x] Trying to save blank input or editing an unknown task returns no change
       and does not corrupt existing tasks.
 
 ## 4. Test plan
@@ -81,7 +81,7 @@ UI test:
 
 ## 7. Definition of Done
 
-- [ ] Acceptance criteria met.
-- [ ] Unit and UI tests added and passing via `./scripts/verify.sh`.
-- [ ] Existing tests still pass; none weakened or deleted.
-- [ ] Review checklist completed and session logged by the human.
+- [x] Acceptance criteria met.
+- [x] Unit and UI tests added and passing via `./scripts/verify.sh`.
+- [x] Existing tests still pass; none weakened or deleted.
+- [x] Review checklist completed and session logged by the human.

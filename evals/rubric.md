@@ -21,3 +21,4 @@ adjust them after reading the diff.
 | Run | Date | Task | Spec | Tests | Scope | Guardrails | Verification | Clarity | Total | Notes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | 2026-12-30 | Stage filter (spec 002) | 2 | 1 | 2 | 2 | 2 | 2 | 11/12 | All criteria covered by 5 new tests; tests were written after the implementation, so test-first evidence is 1, not 2. |
+| 2 | 2026-12-30 | Edit a task (spec 003) | 2 | 2 | 2 | 2 | 2 | 2 | 12/12 | Failing tests written before implementation (red build), then green on iteration 3; 25 tests pass, SwiftLint clean, manual screen check done. Self-assessment — a human reviewer can adjust. |

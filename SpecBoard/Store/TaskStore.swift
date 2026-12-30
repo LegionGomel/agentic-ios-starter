@@ -90,6 +90,29 @@ final class TaskStore: ObservableObject {
         return updated
     }
 
+    /// Updates the title and acceptance criterion of an existing task.
+    /// Keeps `id`, `stage` and `createdAt`; updates `updatedAt` via `dateProvider`.
+    /// Returns `nil` when either field is blank or the task id is unknown.
+    @discardableResult
+    func updateTask(id: UUID, title: String, acceptanceCriterion: String) -> DeliveryTask? {
+        let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanCriterion = acceptanceCriterion.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard
+            !cleanTitle.isEmpty,
+            !cleanCriterion.isEmpty,
+            let index = tasks.firstIndex(where: { $0.id == id })
+        else {
+            return nil
+        }
+
+        tasks[index].title = cleanTitle
+        tasks[index].acceptanceCriterion = cleanCriterion
+        tasks[index].updatedAt = dateProvider()
+        let updated = tasks[index]
+        persist()
+        return updated
+    }
+
     func delete(_ task: DeliveryTask) {
         tasks.removeAll { $0.id == task.id }
         persist()
